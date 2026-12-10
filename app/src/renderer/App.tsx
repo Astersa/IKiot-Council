@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { AppSettings, CouncilStatus } from '@shared/api';
+import type { AppSettings, ChatSendOptions, CouncilStatus } from '@shared/api';
+import { ChatView, type ChatHandle } from './components/ChatView';
 import { Sidebar } from './components/Sidebar';
 import { TerminalView, type TerminalHandle } from './components/TerminalView';
 import { RightPanel } from './components/RightPanel';
@@ -11,7 +12,14 @@ export function App(): JSX.Element {
   const [panelOpen, setPanelOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const [tab, setTab] = useState<'chat' | 'terminal'>('chat');
+  // Start the terminal (a separate interactive Claude session) only once the tab is first opened.
+  const [termOpened, setTermOpened] = useState(false);
+  useEffect(() => {
+    if (tab === 'terminal') setTermOpened(true);
+  }, [tab]);
   const termRef = useRef<TerminalHandle>(null);
+  const chatRef = useRef<ChatHandle>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -30,7 +38,20 @@ export function App(): JSX.Element {
       .catch((e: unknown) => console.error(e));
   }, [refresh]);
 
-  const focusTerminal = useCallback(() => termRef.current?.focus(), []);
+  const focusInput = useCallback(() => {
+    if (tab === 'chat') chatRef.current?.focus();
+    else termRef.current?.focus();
+  }, [tab]);
+  const send = useCallback(
+    (text: string, opts?: ChatSendOptions) => {
+      if (tab === 'chat') chatRef.current?.send(text, opts);
+      else window.council.sendCommand(text);
+    },
+    [tab],
+  );
+  const newChat = useCallback(async () => {
+    await chatRef.current?.newChat();
+  }, []);
   const restartTerminal = useCallback(async () => {
     await termRef.current?.restart();
   }, []);
@@ -65,7 +86,10 @@ export function App(): JSX.Element {
           status={status}
           onRefresh={() => void refresh()}
           onOpenSettings={() => setSettingsOpen(true)}
-          focusTerminal={focusTerminal}
+          focusInput={focusInput}
+          send={send}
+          chatActive={tab === 'chat'}
+          newChat={newChat}
           restartTerminal={restartTerminal}
         />
         <main className="center">
@@ -76,9 +100,22 @@ export function App(): JSX.Element {
           >
             {panelOpen ? '⟩' : '⟨'}
           </button>
-          <TerminalView ref={termRef} fontSize={settings?.fontSize ?? 14} />
+          <div className="center-tabs">
+            <button className={`ctab ${tab === 'chat' ? 'active' : ''}`} onClick={() => setTab('chat')}>
+              💬 Họp
+            </button>
+            <button className={`ctab ${tab === 'terminal' ? 'active' : ''}`} onClick={() => setTab('terminal')}>
+              ⌨ Terminal
+            </button>
+          </div>
+          <div className="center-pane" style={{ display: tab === 'chat' ? 'flex' : 'none' }}>
+            <ChatView ref={chatRef} />
+          </div>
+          <div className="center-pane" style={{ display: tab === 'terminal' ? 'flex' : 'none' }}>
+            {termOpened && <TerminalView ref={termRef} fontSize={settings?.fontSize ?? 14} />}
+          </div>
         </main>
-        {panelOpen && <RightPanel focusTerminal={focusTerminal} />}
+        {panelOpen && <RightPanel send={send} focusInput={focusInput} />}
       </div>
       {settingsOpen && settings && (
         <SettingsDialog settings={settings} status={status} onClose={() => setSettingsOpen(false)} onSaved={onSaved} />

@@ -16,7 +16,80 @@ export const IPC = {
   getSettings: 'settings:get',
   saveSettings: 'settings:save',
   pickCouncilRoot: 'settings:pickRoot',
+  chatSend: 'chat:send',
+  chatCancel: 'chat:cancel',
+  chatNew: 'chat:new',
+  chatLoad: 'chat:load',
+  chatEvent: 'chat:event', // main -> renderer event
 } as const;
+
+// ---------------------------------------------------------------------------
+// Chat mode: each user turn runs `claude -p --output-format stream-json --verbose`
+// (prompt via stdin, `--resume <sessionId>` after the first turn) in the council root.
+// Main parses the JSON lines and turns them into ChatEvents for the renderer.
+
+/** Known council roles. Main session text = 'chairman'. Subagents use their agent name. */
+export const AGENTS = [
+  'chairman',
+  'business-analyst',
+  'solution-architect',
+  'backend-engineer',
+  'frontend-engineer',
+  'mobile-engineer',
+  'database-architect',
+  'qa-engineer',
+  'security-engineer',
+  'devops-engineer',
+] as const;
+
+export type ChatEvent =
+  /** A turn started. `skill` = skill name if the prompt starts with /<skill>, else null. */
+  | { kind: 'turn-start'; turnId: string; skill: string | null }
+  /** Chairman (main session) text. Appended as a new bubble each time. */
+  | { kind: 'chairman-text'; turnId: string; text: string; skill: string | null }
+  /** A Skill tool call inside the turn (updates the turn's skill label). */
+  | { kind: 'skill'; turnId: string; skill: string }
+  /** Chairman dispatched a specialist (Agent/Task tool_use). */
+  | { kind: 'agent-start'; turnId: string; toolUseId: string; agent: string; description: string }
+  /** Something the specialist is doing, e.g. "Read IKiot/IKiot-BE/prisma/schema.prisma". */
+  | { kind: 'agent-activity'; turnId: string; toolUseId: string; text: string }
+  /** The specialist's final report (tool_result text). */
+  | { kind: 'agent-done'; turnId: string; toolUseId: string; report: string; isError: boolean }
+  /** Chairman used a non-agent tool (Read/Grep/Glob/Write/Bash...). Short summary. */
+  | { kind: 'tool'; turnId: string; text: string }
+  /** Tool calls refused by permissions/hook during the turn. */
+  | { kind: 'denied'; turnId: string; items: string[] }
+  /** Turn finished. */
+  | { kind: 'turn-end'; turnId: string; ok: boolean; error?: string; costUsd?: number; durationMs?: number }
+  /** Unparsed stderr or process problem. */
+  | { kind: 'error'; turnId: string; text: string };
+
+export type ChatMessage =
+  | { id: string; role: 'user'; text: string; ts: number }
+  | { id: string; role: 'chairman'; text: string; skill: string | null; turnId: string; ts: number }
+  | {
+      id: string; // = toolUseId
+      role: 'agent';
+      agent: string;
+      description: string;
+      activity: string[]; // last few activity lines
+      report: string | null; // null while running
+      isError: boolean;
+      turnId: string;
+      ts: number;
+    }
+  | { id: string; role: 'system'; text: string; tone: 'info' | 'warn' | 'error'; turnId?: string; ts: number };
+
+export interface ChatSendOptions {
+  /** Grants this turn only extra write access to knowledge/ (used by the Approve button). */
+  allowKnowledgeWrite?: boolean;
+}
+
+export interface ChatState {
+  sessionId: string | null; // claude session id used with --resume
+  messages: ChatMessage[]; // persisted in app userData, never in the council repo
+  busy: boolean;
+}
 
 export const SKILLS = [
   'start-council',
@@ -96,6 +169,17 @@ export interface CouncilApi {
   getSettings(): Promise<AppSettings>;
   saveSettings(s: AppSettings): Promise<AppSettings>;
   pickCouncilRoot(): Promise<string | null>; // folder dialog; validates and saves override
+
+  // Chat mode
+  /** Starts a turn. Rejected (ok:false) if a turn is already running. */
+  chatSend(text: string, opts?: ChatSendOptions): Promise<{ ok: boolean; error?: string }>;
+  /** Kills the running turn's process tree. */
+  chatCancel(): void;
+  /** Forgets the session id and clears saved messages. */
+  chatNew(): Promise<ChatState>;
+  /** Saved conversation (to restore after restart). */
+  chatLoad(): Promise<ChatState>;
+  onChatEvent(cb: (e: ChatEvent) => void): Unsubscribe;
 }
 
 declare global {

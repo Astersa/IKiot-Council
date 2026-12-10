@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { join } from 'node:path';
 import { IPC } from '@shared/api';
-import type { AppSettings } from '@shared/api';
+import type { AppSettings, ChatSendOptions } from '@shared/api';
+import { chatCancel, chatKill, chatLoad, chatNew, chatSend } from './chat';
 import { loadSettings, saveSettings } from './settings';
 import { findCouncilRoot, getStatus, isCouncilRoot } from './council';
 import { ptyKill, ptyResize, ptyRestart, ptyStart, ptyWrite } from './pty';
@@ -83,6 +84,24 @@ function registerIpc(): void {
     return readSafeFile(r, rel);
   });
 
+  ipcMain.handle(IPC.chatSend, (_e, text: unknown, opts: unknown) => {
+    if (typeof text !== 'string' || !text.trim() || text.length > 20000) return { ok: false, error: 'Nội dung không hợp lệ' };
+    if (opts !== undefined && opts !== null && (typeof opts !== 'object' || Array.isArray(opts))) {
+      return { ok: false, error: 'Tham số không hợp lệ' };
+    }
+    const o = (opts ?? {}) as { allowKnowledgeWrite?: unknown };
+    if (o.allowKnowledgeWrite !== undefined && typeof o.allowKnowledgeWrite !== 'boolean') {
+      return { ok: false, error: 'Tham số không hợp lệ' };
+    }
+    const chatOpts: ChatSendOptions = { allowKnowledgeWrite: o.allowKnowledgeWrite };
+    return chatSend(text, chatOpts, currentRoot(), settings.claudeCommand, (ev) => {
+      if (win && !win.isDestroyed()) win.webContents.send(IPC.chatEvent, ev);
+    });
+  });
+  ipcMain.on(IPC.chatCancel, () => chatCancel());
+  ipcMain.handle(IPC.chatNew, () => chatNew());
+  ipcMain.handle(IPC.chatLoad, () => chatLoad());
+
   ipcMain.handle(IPC.getSettings, () => settings);
   ipcMain.handle(IPC.saveSettings, (_e, s: unknown) => {
     settings = saveSettings(s);
@@ -118,6 +137,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit());
   app.on('before-quit', () => {
     ptyKill();
+    chatKill();
     stopWatch();
   });
 }

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import type { ChatSendOptions } from '@shared/api';
 import { SessionsTab } from './SessionsTab';
 import { KnowledgeTab } from './KnowledgeTab';
 
-export function RightPanel({ focusTerminal }: { focusTerminal: () => void }): JSX.Element {
+export function RightPanel({ send, focusInput }: { send: (text: string, opts?: ChatSendOptions) => void; focusInput: () => void }): JSX.Element {
   const [tab, setTab] = useState<'sessions' | 'knowledge'>('sessions');
   const [refresh, setRefresh] = useState(0);
 
@@ -22,7 +23,7 @@ export function RightPanel({ focusTerminal }: { focusTerminal: () => void }): JS
         {tab === 'sessions' ? (
           <SessionsTab refresh={refresh} />
         ) : (
-          <KnowledgeTab refresh={refresh} focusTerminal={focusTerminal} />
+          <KnowledgeTab refresh={refresh} send={send} focusInput={focusInput} />
         )}
       </div>
     </aside>

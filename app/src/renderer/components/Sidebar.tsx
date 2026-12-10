@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IKIOT_DIRS, type CouncilStatus } from '@shared/api';
+import { IKIOT_DIRS, type ChatSendOptions, type CouncilStatus } from '@shared/api';
 import { StatusBadge } from './StatusBadge';
 
 interface Props {
   status: CouncilStatus | null;
   onRefresh: () => void;
   onOpenSettings: () => void;
-  focusTerminal: () => void;
+  focusInput: () => void;
+  send: (text: string, opts?: ChatSendOptions) => void;
+  chatActive: boolean;
+  newChat: () => Promise<void>;
   restartTerminal: () => Promise<void>;
 }
 
@@ -24,7 +27,8 @@ function shorten(p: string): string {
   return p.slice(0, 10) + '…' + p.slice(-22);
 }
 
-export function Sidebar({ status, onRefresh, onOpenSettings, focusTerminal, restartTerminal }: Props): JSX.Element {
+export function Sidebar({ status, onRefresh, onOpenSettings, focusInput, send, chatActive, newChat, restartTerminal }: Props): JSX.Element {
+  const [confirmNew, setConfirmNew] = useState(false);
   const [topic, setTopic] = useState('');
   const [active, setActive] = useState<string | null>(null);
   const [arg, setArg] = useState('');
@@ -35,22 +39,37 @@ export function Sidebar({ status, onRefresh, onOpenSettings, focusTerminal, rest
   }, [active]);
 
   const startCouncil = (): void => {
-    window.council.sendCommand(('/start-council ' + topic.trim()).trim());
+    send(('/start-council ' + topic.trim()).trim());
     setTopic('');
-    focusTerminal();
+    focusInput();
   };
 
   const sendSkill = (): void => {
     if (!active) return;
-    window.council.sendCommand(('/' + active + ' ' + arg.trim()).trim());
+    send(('/' + active + ' ' + arg.trim()).trim());
     setActive(null);
     setArg('');
-    focusTerminal();
+    focusInput();
   };
 
   const newSession = (): void => {
-    void restartTerminal();
+    if (!chatActive) {
+      void restartTerminal();
+      return;
+    }
+    if (!confirmNew) {
+      setConfirmNew(true);
+      return;
+    }
+    setConfirmNew(false);
+    void newChat();
   };
+
+  useEffect(() => {
+    if (!confirmNew) return;
+    const t = setTimeout(() => setConfirmNew(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmNew]);
 
   return (
     <aside className="sidebar">
@@ -105,8 +124,8 @@ export function Sidebar({ status, onRefresh, onOpenSettings, focusTerminal, rest
           </div>
         )}
         <div className="btn-row">
-          <button className="btn" onClick={newSession}>
-            Phiên mới
+          <button className={`btn ${confirmNew ? 'danger' : ''}`} onClick={newSession}>
+            {confirmNew ? 'Bấm lần nữa để xác nhận' : 'Phiên mới'}
           </button>
           <button className="btn ghost" onClick={onOpenSettings}>
             Cài đặt

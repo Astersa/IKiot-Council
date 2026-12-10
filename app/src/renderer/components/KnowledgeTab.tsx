@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import type { PendingEntry } from '@shared/api';
+import type { ChatSendOptions, PendingEntry } from '@shared/api';
 import { Markdown } from './Markdown';
 import { StatusBadge } from './StatusBadge';
 
-export function KnowledgeTab({ refresh, focusTerminal }: { refresh: number; focusTerminal: () => void }): JSX.Element {
+export function KnowledgeTab({
+  refresh,
+  send,
+  focusInput,
+}: {
+  refresh: number;
+  send: (text: string, opts?: ChatSendOptions) => void;
+  focusInput: () => void;
+}): JSX.Element {
   const [index, setIndex] = useState<string | null>(null);
   const [indexError, setIndexError] = useState<string | null>(null);
   const [indexOpen, setIndexOpen] = useState(true);
@@ -44,14 +52,14 @@ export function KnowledgeTab({ refresh, focusTerminal }: { refresh: number; focu
   }, [selected, refresh]);
 
   const approve = (id: string): void => {
-    window.council.sendCommand('/contribute approve ' + id);
-    focusTerminal();
+    send('/contribute approve ' + id, { allowKnowledgeWrite: true });
+    focusInput();
   };
   const reject = (id: string): void => {
-    window.council.sendCommand(('/contribute reject ' + id + ' ' + reason.trim()).trim());
+    send(('/contribute reject ' + id + ' ' + reason.trim()).trim());
     setRejecting(null);
     setReason('');
-    focusTerminal();
+    focusInput();
   };
 
   if (selected) {
@@ -87,7 +95,7 @@ export function KnowledgeTab({ refresh, focusTerminal }: { refresh: number; focu
       </div>
 
       <div className="section-title pad-top">Đề xuất chờ duyệt</div>
-      <div className="notice">Duyệt/Từ chối được gửi cho Claude trong terminal — app không tự sửa file.</div>
+      <div className="notice">Duyệt/Từ chối được gửi cho Claude — app không tự sửa file.</div>
       {pending.length === 0 ? (
         <div className="empty">Không có đề xuất nào.</div>
       ) : (
