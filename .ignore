@@ -1,0 +1,3 @@
+# ripgrep (used by Claude Code's Grep/Glob) honors .gitignore, which hides IKiot/.
+# This re-includes IKiot/ for search while git still ignores it.
+!IKiot/

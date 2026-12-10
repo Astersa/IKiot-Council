@@ -1,0 +1,90 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(/sessions/**)",
+      "Edit(/knowledge/pending/**)",
+      "Bash(git -C IKiot/* log *)",
+      "Bash(git -C IKiot/* status *)",
+      "Bash(git -C IKiot/* status)",
+      "Bash(git -C IKiot/* diff *)",
+      "Bash(git -C IKiot/* show *)",
+      "Bash(git -C IKiot/* branch *)",
+      "Bash(git -C IKiot/* rev-parse *)",
+      "Bash(ls *)",
+      "Bash(ls)"
+    ],
+    "ask": [
+      "Edit(/knowledge/confirmed/**)",
+      "Edit(/knowledge/decisions/**)",
+      "Edit(/knowledge/assumptions/**)",
+      "Edit(/knowledge/contradictions/**)",
+      "Edit(/knowledge/INDEX.md)",
+      "Bash(node)", "Bash(node *)"
+    ],
+    "deny": [
+      "Edit(/IKiot/**)",
+      "Edit(./IKiot/**)",
+      "Edit(**/IKiot/**)",
+      "Edit(/.claude/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/scripts/**)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.development)",
+      "Read(**/.env.production)",
+      "Read(**/.env.test)",
+      "Read(**/.env.*.local)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ed25519*)",
+      "Read(**/credentials*)",
+      "Read(**/secrets/**)",
+      "Bash(prisma)", "Bash(prisma *)",
+      "Bash(npx)", "Bash(npx *)",
+      "Bash(pnpm)", "Bash(pnpm *)",
+      "Bash(npm)", "Bash(npm *)",
+      "Bash(yarn)", "Bash(yarn *)",
+      "Bash(flutter)", "Bash(flutter *)",
+      "Bash(dart)", "Bash(dart *)",
+      "Bash(docker)", "Bash(docker *)",
+      "Bash(kubectl)", "Bash(kubectl *)",
+      "Bash(terraform)", "Bash(terraform *)",
+      "Bash(psql)", "Bash(psql *)",
+      "Bash(rm)", "Bash(rm *)",
+      "Bash(mv)", "Bash(mv *)",
+      "Bash(curl)", "Bash(curl *)",
+      "Bash(wget)", "Bash(wget *)",
+      "Bash(git push *)", "Bash(git -C * push *)",
+      "Bash(git pull *)", "Bash(git -C * pull *)",
+      "Bash(git fetch *)", "Bash(git -C * fetch *)",
+      "Bash(git reset *)", "Bash(git -C * reset *)",
+      "Bash(git checkout *)", "Bash(git -C * checkout *)",
+      "Bash(git switch *)", "Bash(git -C * switch *)",
+      "Bash(git commit *)", "Bash(git -C * commit *)",
+      "Bash(git merge *)", "Bash(git -C * merge *)",
+      "Bash(git rebase *)", "Bash(git -C * rebase *)",
+      "Bash(git clean *)", "Bash(git -C * clean *)",
+      "Bash(git stash *)", "Bash(git -C * stash *)",
+      "Bash(git apply *)", "Bash(git -C * apply *)",
+      "Bash(git restore *)", "Bash(git -C * restore *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Read|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
