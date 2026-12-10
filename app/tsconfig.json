@@ -1,0 +1,4 @@
+{
+  "files": [],
+  "//": "Typecheck with: npm run typecheck (checks tsconfig.node.json and tsconfig.web.json)"
+}

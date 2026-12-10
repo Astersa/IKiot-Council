@@ -84,6 +84,25 @@ Trong phiên Claude, bắt đầu bằng:
 /start-council <chủ đề>
 ```
 
+## App giao diện (tùy chọn)
+
+`app/` là một ứng dụng desktop (Electron) bọc Claude Code CLI thật. Ứng dụng vẫn dùng subscription của bạn, và mọi rules, agents, skills, hook của Council vẫn áp dụng.
+
+- **Trái:** trạng thái Council (root, 4 thư mục IKiot, branch, phiên bản Claude), ô chủ đề kèm nút **Bắt đầu họp**, và các nút cho 6 slash command còn lại.
+- **Giữa:** terminal chạy Claude Code tại root của Council.
+- **Phải:** biên bản họp và knowledge. Proposal đang chờ có nút **Duyệt/Từ chối**; nút này gửi `/contribute approve|reject PEND-NNNN` cho Claude chứ app không tự sửa file.
+
+Cài đặt và chạy (từ root repo):
+```
+cd app
+npm install
+npm run dev        # chạy thử
+npm run dist       # tạo installer + bản portable trong app/release/
+```
+App tự tìm root của Council là thư mục cha của `app/`. Nếu không tìm thấy, chọn lại trong mục **Cài đặt**. App gọi `claude` qua PATH nên các shim chọn tài khoản vẫn hoạt động. Biến `ANTHROPIC_API_KEY` bị loại khỏi môi trường của terminal.
+
+Trong một session Council, Claude bị chặn `npm` nên không tự cài được. Bạn tự chạy các lệnh trên, hoặc gõ chúng với tiền tố `!` ngay trong session.
+
 ## Slash commands
 
 | Lệnh | Mục đích |

@@ -35,7 +35,10 @@ function inIKiot(p) {
 }
 
 function inClaudeDir(p) {
-  return /(^|\/)\.claude\//.test(norm(p));
+  // Only the council's own .claude/ (not ~/.claude, where Claude Code keeps plans and memory).
+  const root = norm(process.env.CLAUDE_PROJECT_DIR || process.cwd()).replace(/\/+$/, '').toLowerCase();
+  const n = norm(p).toLowerCase();
+  return n.startsWith(root + '/.claude/') || /^(\.\/)?\.claude\//.test(n);
 }
 
 if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(tool)) {

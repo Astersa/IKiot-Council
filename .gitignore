@@ -8,3 +8,10 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# app/ build output
+app/node_modules/
+app/dist/
+app/dist-electron/
+app/release/
+app/out/
